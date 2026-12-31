@@ -1,0 +1,45 @@
+name: Rakit APK Navil
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Ambil kode Navil (versi yang sudah diperiksa)
+        uses: actions/checkout@v4
+        with:
+          repository: muliaabdi/navil
+          ref: a821548b51781aa3f671592f948b03ff62147974
+
+      - name: Pasang JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Pasang Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
+
+      - name: Rakit APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon
+
+      - name: Simpan APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Navil-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Uji otomatis (tidak menghalangi APK)
+        continue-on-error: true
+        working-directory: android
+        run: gradle testDebugUnitTest --no-daemon
